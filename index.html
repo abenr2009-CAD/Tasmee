@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tasmee: test your Quran memorization</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><g fill='%231f4b99'><rect x='6' y='6' width='20' height='20'/><rect x='6' y='6' width='20' height='20' transform='rotate(45 16 16)'/></g><circle cx='16' cy='16' r='6' fill='%23e3bd62'/></svg>">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Readex+Pro:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="backdrop" aria-hidden="true"></div>
+<header class="top">
+  <a class="brand" href="#recite">Tasmee <span lang="ar">تسميع</span></a>
+  <nav hidden aria-label="Main"><a href="#recite">Recite</a><a href="#test">Test</a><a href="#find">Find</a><a href="#progress">Progress</a><button id="still" class="quiet" type="button" hidden></button></nav>
+</header>
+<main>
+  <p id="loading" class="notice">Loading the Quran text. This takes a moment the first time only.</p>
+  <div id="failed" class="notice" hidden><p>The Quran text could not be loaded. Check your internet connection.</p><button id="retry" class="primary" type="button">Try again</button></div>
+
+  <section id="recite" hidden>
+    <h1 class="sr">Recite</h1>
+    <div class="setup">
+      <label>Surah <select id="surah"></select></label>
+      <label>From ayah <select id="from"></select></label>
+      <label>To ayah <select id="to"></select></label>
+      <div class="modes" role="group" aria-label="How to check"><button id="mode-listen" type="button">Listen to me</button><button id="mode-self" type="button">Self-check</button></div>
+    </div>
+    <div id="exam" class="exam" hidden></div>
+    <div id="result" class="result" hidden aria-live="polite"></div>
+    <article id="page" class="page"></article>
+    <div class="dock">
+      <div class="track"><div id="bar"></div></div>
+      <div class="dock-row">
+        <span id="count"></span>
+        <bdi id="heard" lang="ar" aria-hidden="true"></bdi>
+        <div class="row">
+          <button id="play" type="button">Listen</button>
+          <button id="show" type="button">Show text</button>
+          <button id="hint" type="button">Hint</button>
+          <button id="missed" type="button">I missed that</button>
+          <button id="end" type="button">Finish</button>
+          <button id="mic" type="button" class="primary">Start reciting</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="test" class="narrow" hidden>
+    <h1>Test yourself</h1>
+    <details id="picker">
+      <summary><span class="muted">Test me on</span> <strong id="scope-name"></strong> <span class="change">Change</span></summary>
+      <p class="muted">Tick as many juz and surahs as you like. They are combined.</p>
+      <div class="row"><button id="scope-all" type="button">Whole Quran</button><button id="scope-none" type="button">Clear all</button></div>
+      <fieldset><legend>Juz</legend><div id="juz-list"></div></fieldset>
+      <fieldset><legend>Surahs</legend><input id="surah-filter" type="search" placeholder="Name or number" aria-label="Filter surahs"><div id="surah-list"></div></fieldset>
+    </details>
+    <div id="quiz"></div>
+  </section>
+
+  <section id="find" class="narrow" hidden>
+    <h1>Find an ayah</h1>
+    <p>Say or type a few words in Arabic to see where they are from.</p>
+    <div class="row"><input id="query" type="search" lang="ar" dir="rtl" aria-label="Words from the ayah" autocomplete="off"><button id="say" type="button" class="primary">Say it</button></div>
+    <ul id="found" class="list"></ul>
+  </section>
+
+  <section id="progress" class="narrow" hidden><h1>Your progress</h1><div id="stats"></div></section>
+</main>
+<dialog id="ayah"></dialog>
+<div id="toast" role="status"></div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

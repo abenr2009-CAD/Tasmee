@@ -1,0 +1,45 @@
+<!doctype html><meta charset="utf-8"><title>Tasmee tests</title><pre id="out">Running…</pre>
+<script type="module">
+import { load, quran, wordsOf, tokens, distance } from './js/quran.js';
+import { follow } from './js/matcher.js';
+const log = []; let failed = 0;
+const ok = (name, pass, info = '') => { if (!pass) failed++; log.push(`${pass ? 'PASS' : 'FAIL'}  ${name} ${pass ? '' : info}`); };
+await load();
+const passage = (s, a, b) => quran.surahs[s - 1].ayahs.slice(a - 1, b).flatMap(x => wordsOf(x).map((w, i) => ({ ...w, first: i === 0 })));
+const run = (ws, text, final = true) => { const r = follow(ws, 0, tokens(text), final); return { ...r, bad: r.marks.filter(m => m.state !== 'ok') }; };
+
+ok('114 surahs, 6236 ayahs', quran.surahs.length === 114 && quran.ayahs.length === 6236);
+let total = 0; const poor = [], notFollowed = [];
+for (const a of quran.ayahs) {
+  const ws = wordsOf(a); total += ws.length;
+  if (ws.map(w => w.show).join(' ').replace(/\s+/g, ' ') !== a.text) poor.push(`${a.surah}:${a.n} text changed`);
+  const r = follow(ws, 0, a.plain, true);
+  if (r.pos !== ws.length || r.marks.some(m => m.state !== 'ok')) notFollowed.push(`${a.surah}:${a.n}`);
+}
+ok(`displayed text is exactly the source text (${total} words)`, !poor.length, poor.slice(0, 10));
+ok('perfect recitation of every ayah gives no mistakes', !notFollowed.length, notFollowed.length + ' ' + notFollowed.slice(0, 20));
+
+const f = passage(1, 1, 7), plain = quran.surahs[0].ayahs.map(a => a.plain).join(' ').replaceAll(',', ' ');
+let r = run(f, plain); ok('Al-Fatihah recited fully', r.pos === f.length && !r.bad.length, JSON.stringify(r));
+const T = plain.split(' ');
+r = run(f, T.filter((_, i) => i !== 6).join(' ')); ok('one skipped word is flagged', r.bad.length === 1 && r.bad[0].state === 'skip' && r.bad[0].i === 6, JSON.stringify(r.bad));
+r = run(f, T.map((w, i) => i === 7 ? 'الكافرين' : w).join(' ')); ok('one wrong word is flagged', r.bad.length === 1 && r.bad[0].state === 'wrong' && r.bad[0].i === 7, JSON.stringify(r.bad));
+r = run(f, [...T.slice(0, 8), ...T.slice(4)].join(' ')); ok('repeating a phrase is not a mistake', r.pos === f.length && !r.bad.length, JSON.stringify(r.bad));
+r = run(f, 'اعوذ بالله من الشيطان الرجيم ' + plain); ok("isti'adhah is ignored", r.pos === f.length && !r.bad.length, JSON.stringify(r.bad));
+const ik = passage(112, 1, 4), ikT = quran.surahs[111].ayahs.flatMap(a => a.plain).join(' ');
+r = run(ik, 'بسم الله الرحمن الرحيم ' + ikT); ok('basmalah before a surah is ignored', r.pos === ik.length && !r.bad.length, JSON.stringify(r));
+r = run(passage(2, 1, 2), 'الف لام ميم ذلك الكتاب'); ok('opening letters recited by name', r.pos === 3 && !r.bad.length, JSON.stringify(r));
+r = run(f, 'كيف حالك اليوم يا صديقي'); ok('unrelated speech does not advance', r.pos === 0, JSON.stringify(r));
+ok('عليم is not accepted for حليم', distance('عليم', 'حليم') >= 0.8);
+// A slip in every ayah long enough: drop one middle word and expect exactly that word flagged.
+let tried = 0, caught = 0;
+for (const a of quran.ayahs) { const ws = wordsOf(a); if (ws.length < 8) continue; tried++;
+  const k = 4, res = follow(ws, 0, ws.filter((_, i) => i !== k).flatMap(w => w.plain), true);
+  if (res.marks.some(m => m.state !== 'ok' && Math.abs(m.i - k) <= 1)) caught++; }
+log.push(`INFO  dropped word caught in ${caught}/${tried} ayahs`); ok('dropped words caught at least 98%', caught / tried >= .98);
+let far = [];
+for (const a of quran.ayahs) for (const w of wordsOf(a)) { const n = w.show.length; if (w.plain.length > 14 && !w.opener) far.push(`${a.surah}:${a.n} ${w.show} = ${w.plain}`); }
+log.push('INFO  longest pairings: ' + far.slice(0, 12).join(' | '));
+log.push(failed ? `${failed} FAILED` : 'ALL PASSED');
+out.textContent = log.join('\n');
+</script>

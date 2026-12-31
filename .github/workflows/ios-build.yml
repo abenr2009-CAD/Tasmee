@@ -1,0 +1,75 @@
+name: Build iPhone app
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+    paths: ["ios/**", "js/**", "index.html", "styles.css", ".github/workflows/ios-build.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Copy the web app and Quran text into the app
+        run: |
+          set -euo pipefail
+          mkdir -p ios/www/quran
+          cp -R index.html styles.css js ios/www/
+          for edition in quran-uthmani quran-simple-clean; do
+            curl -fsS --retry 5 --retry-all-errors "https://api.alquran.cloud/v1/quran/$edition" -o "ios/www/quran/$edition.json"
+            python3 - "ios/www/quran/$edition.json" <<'PY'
+          import json, sys
+          surahs = json.load(open(sys.argv[1], encoding="utf-8"))["data"]["surahs"]
+          assert len(surahs) == 114 and sum(len(s["ayahs"]) for s in surahs) == 6236, "Incomplete Quran text"
+          PY
+          done
+      - name: Create the Xcode project
+        run: |
+          brew install xcodegen
+          cd ios && xcodegen generate
+      - name: Build
+        run: |
+          set -o pipefail
+          xcodebuild -project ios/Tasmee.xcodeproj -scheme Tasmee -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
+            CURRENT_PROJECT_VERSION=${{ github.run_number }} \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build | tee build.log | grep -E "error:|warning:|BUILD" || { tail -40 build.log; exit 1; }
+      - name: Package the unsigned app
+        run: |
+          set -euo pipefail
+          APP=build/Build/Products/Release-iphoneos/Tasmee.app
+          for f in www/index.html www/js/main.js www/quran/quran-uthmani.json native-speech.js Assets.car; do test -f "$APP/$f"; done
+          mkdir Payload && cp -R "$APP" Payload/
+          zip -qry Tasmee.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Tasmee-unsigned-ipa
+          path: Tasmee.ipa
+          if-no-files-found: error
+
+  # Pushing a version tag (for example v1.0.0) publishes the app on the Releases page.
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Tasmee-unsigned-ipa
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" Tasmee.ipa --repo "$GITHUB_REPOSITORY" --title "Tasmee $GITHUB_REF_NAME" \
+            --notes "Unsigned iPhone app for iOS 16.4 or later. Sign it with your own Apple ID using a sideloading tool such as SideDock or Sideloadly. See the README."

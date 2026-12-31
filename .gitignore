@@ -1,0 +1,5 @@
+.claude/
+__pycache__/
+ios/*.xcodeproj
+ios/www/
+build/

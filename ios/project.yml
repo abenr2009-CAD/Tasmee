@@ -1,0 +1,32 @@
+name: Tasmee
+options:
+  bundleIdPrefix: com.abenr2009cad
+  deploymentTarget: { iOS: "16.4" }
+targets:
+  Tasmee:
+    type: application
+    platform: iOS
+    sources:
+      - path: Tasmee
+      - path: www          # copied from the web app by the build
+        type: folder
+        buildPhase: resources
+    info:
+      path: Tasmee/Info.plist
+      properties:
+        CFBundleDisplayName: Tasmee
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        NSMicrophoneUsageDescription: Tasmee listens while you recite so it can check each word.
+        NSSpeechRecognitionUsageDescription: Tasmee turns your recitation into words to compare with the Quran text. Apple may process the audio.
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.abenr2009cad.tasmee
+        MARKETING_VERSION: "1.0.0"
+        CURRENT_PROJECT_VERSION: "1"
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
