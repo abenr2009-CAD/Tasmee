@@ -28,9 +28,9 @@ final class SpeechListener {
     func start() {
         guard !wanted else { return }
         wanted = true
-        SFSpeechRecognizer.requestAuthorization { status in
-            AVAudioSession.sharedInstance().requestRecordPermission { microphone in
-                Task { @MainActor [weak self] in
+        SFSpeechRecognizer.requestAuthorization { @Sendable [weak self] status in
+            AVAudioSession.sharedInstance().requestRecordPermission { @Sendable microphone in
+                Task { @MainActor in
                     guard let self, self.wanted else { return }
                     guard status == .authorized, microphone else { return self.fail("not-allowed") }
                     self.begin()
@@ -50,7 +50,7 @@ final class SpeechListener {
         guard recognizer.isAvailable else { return fail("network") }
         do {
             let session = AVAudioSession.sharedInstance()
-            try session.setCategory(.playAndRecord, mode: .measurement, options: [.defaultToSpeaker, .allowBluetooth])
+            try session.setCategory(.playAndRecord, mode: .measurement, options: [.defaultToSpeaker, .allowBluetoothHFP])
             try session.setActive(true, options: .notifyOthersOnDeactivation)
             let input = engine.inputNode, format = input.outputFormat(forBus: 0)
             guard format.sampleRate > 0, format.channelCount > 0 else { return fail("audio-capture") }
@@ -84,10 +84,10 @@ final class SpeechListener {
         latest = []
         requestStarted = Date()
         feed.replace(with: request)
-        task = recognizer.recognitionTask(with: request) { result, error in
+        task = recognizer.recognitionTask(with: request) { @Sendable [weak self] result, error in
             let guesses = result?.transcriptions.prefix(4).map(\.formattedString) ?? []
             let isFinal = result?.isFinal ?? false, failed = error != nil
-            Task { @MainActor [weak self] in
+            Task { @MainActor in
                 self?.received(guesses, isFinal: isFinal, failed: failed, from: current)
             }
         }
